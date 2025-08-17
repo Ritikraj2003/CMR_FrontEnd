@@ -1,0 +1,153 @@
+<div class="master-data-container">
+  <h3>Master Data Management</h3>
+  <p>Manage system master data and configurations here.</p>
+  
+  <div class="master-data-content">
+    <!-- Search and Action Buttons Row -->
+    <div class="search-actions-row">
+      <div class="search-section">
+        <div class="search-box">
+          <input 
+            type="text" 
+            placeholder="Search leads..." 
+            [(ngModel)]="searchTerm"
+            (input)="onSearch()"
+            class="search-input"
+          >
+          <i class="search-icon">🔍</i>
+        </div>
+      </div>
+      
+      <div class="action-buttons">
+        <button class="btn btn-export" (click)="exportData()">
+          <i class="btn-icon">📊</i>
+          Export
+        </button>
+        <button class="btn btn-add" (click)="addLead()">
+          <i class="btn-icon">➕</i>
+          Add Lead
+        </button>
+        <button 
+          class="btn btn-proceed" 
+          (click)="proceed()"
+          [disabled]="!hasSelectedLeads"
+          [class.disabled]="!hasSelectedLeads"
+        >
+          <i class="btn-icon">▶️</i>
+          Proceed
+        </button>
+      </div>
+    </div>
+
+    <!-- Table Section -->
+    <div class="table-container">
+      <table class="leads-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Phone</th>
+            <th>Company</th>
+            <th>Status</th>
+            <th>Created Date</th>
+            <th>Actions</th>
+            <th>Assign</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let lead of paginatedLeads">
+            <td>{{ lead.id }}</td>
+            <td>{{ lead.name }}</td>
+            <td>{{ lead.email }}</td>
+            <td>{{ lead.phone }}</td>
+            <td>{{ lead.company }}</td>
+            <td>
+              <span class="status-badge status-{{ lead.status.toLowerCase() }}">
+                {{ lead.status }}
+              </span>
+            </td>
+            <td>{{ lead.createdDate }}</td>
+            <td class="actions-cell">
+              <button class="action-btn view-btn" (click)="viewLead(lead)" title="View">
+                👁️
+              </button>
+              <button class="action-btn edit-btn" (click)="editLead(lead)" title="Edit">
+                ✏️
+              </button>
+              <button class="action-btn delete-btn" (click)="deleteLead(lead)" title="Delete">
+                🗑️
+              </button>
+            </td>
+            <td class="assign-cell">
+              <input 
+                type="checkbox" 
+                [checked]="lead.assign"
+                (change)="onCheckboxChange(lead, $event)"
+                class="assign-checkbox"
+                [id]="'assign-' + lead.id"
+              >
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      
+      <div *ngIf="filteredLeads.length === 0" class="no-data">
+        <p>No leads found matching your search criteria.</p>
+      </div>
+    </div>
+
+    <!-- Pagination Controls -->
+    <div class="pagination-container" *ngIf="filteredLeads.length > 0">
+      <div class="pagination-info">
+        <span>Showing {{ startItem }} to {{ endItem }} of {{ filteredLeads.length }} entries</span>
+      </div>
+      
+      <div class="pagination-controls">
+        <div class="items-per-page">
+          <label for="itemsPerPage">Show:</label>
+          <select 
+            id="itemsPerPage" 
+            [(ngModel)]="itemsPerPage" 
+            (change)="onItemsPerPageChange()"
+            class="items-per-page-select"
+          >
+            <option *ngFor="let option of itemsPerPageOptions" [value]="option">
+              {{ option }}
+            </option>
+          </select>
+          <span>entries</span>
+        </div>
+        
+        <div class="page-navigation">
+          <button 
+            class="page-btn" 
+            [disabled]="currentPage === 1"
+            (click)="onPageChange(currentPage - 1)"
+            title="Previous Page"
+          >
+            ‹
+          </button>
+          
+          <button 
+            *ngFor="let page of getPageNumbers()" 
+            class="page-btn"
+            [class.active]="page === currentPage"
+            (click)="onPageChange(page)"
+          >
+            {{ page }}
+          </button>
+          
+          <button 
+            class="page-btn" 
+            [disabled]="currentPage === totalPages"
+            (click)="onPageChange(currentPage + 1)"
+            title="Next Page"
+          >
+            ›
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

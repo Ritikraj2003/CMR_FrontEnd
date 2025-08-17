@@ -1,0 +1,19 @@
+.user-creation-container {
+  padding: 20px;
+  min-height: calc(100vh - 140px);
+  background: transparent;
+}
+
+.user-creation-container h3 {
+  color: #333;
+  margin-bottom: 15px;
+  font-size: 24px;
+}
+
+.user-creation-content {
+  background: #f8f9fa;
+  padding: 20px;
+  border-radius: 8px;
+  border: 1px solid #e9ecef;
+  min-height: 300px;
+}

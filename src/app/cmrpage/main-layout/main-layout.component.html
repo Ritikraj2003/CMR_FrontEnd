@@ -1,25 +1,65 @@
 <div class="layout-container">
   <aside class="sidebar">
-    <div class="profile-pic"></div>
+    <div class="profile-pic">
+      <div class="profile-initials">JD</div>
+      <div class="profile-icon">👤</div>
+    </div>
     <nav>
-      <button routerLink="/cmrpages/dashboard" routerLinkActive="active">DashBoard</button>
-      <button routerLink="/cmrpages/setting" routerLinkActive="active">Setting</button>
-      <button>Employee</button>
-      <button routerLink="/cmrpages/master-lead" routerLinkActive="active">Master_Lead</button>
-      <button routerLink="/cmrpages/master-lead" routerLinkActive="active">Master_Lead</button>
-      <button routerLink="/cmrpages/master-lead" routerLinkActive="active">Master_Lead</button>
-      <button routerLink="/cmrpages/master-lead" routerLinkActive="active">Master_Lead</button>
-      <button routerLink="/cmrpages/master-lead" routerLinkActive="active">Master_Lead</button>
-      <button routerLink="/cmrpages/master-lead" routerLinkActive="active">Master_Lead</button>
-      <button>Total Conversion</button>
-      <button>Report</button>
+      <button routerLink="/cmrpages/dashboard" routerLinkActive="active" (click)="onMainNavigationClick()">
+        <i class="fas fa-tachometer-alt"></i> DashBoard
+      </button>
+      
+      <div class="menu-item">
+        <button class="settings-btn" (click)="toggleSettings()" [class.expanded]="isSettingsExpanded">
+          <i class="fas fa-cog"></i> Setting
+          <i class="fas fa-chevron-down expand-icon" [class.rotated]="isSettingsExpanded"></i>
+        </button>
+        
+        <div class="submenu" [class.expanded]="isSettingsExpanded">
+          <button routerLink="/cmrpages/setting/group" routerLinkActive="active" (click)="onSettingsSubmenuClick()">
+            <i class="fas fa-users"></i> Group
+          </button>
+          <button routerLink="/cmrpages/setting/master-data" routerLinkActive="active" (click)="onSettingsSubmenuClick()">
+            <i class="fas fa-database"></i> Master Data
+          </button>
+          <button routerLink="/cmrpages/setting/roles-permissions" routerLinkActive="active" (click)="onSettingsSubmenuClick()">
+            <i class="fas fa-user-shield"></i> Role Permissions
+          </button>
+          <button routerLink="/cmrpages/setting/user-creation" routerLinkActive="active" (click)="onSettingsSubmenuClick()">
+            <i class="fas fa-user-plus"></i> User Creation
+          </button>
+        </div>
+      </div>
+      
+      <button (click)="onMainNavigationClick()">
+        <i class="fas fa-users"></i> Employee
+      </button>
+      
+      <button routerLink="/cmrpages/master-lead" routerLinkActive="active" (click)="onMainNavigationClick()">
+        <i class="fas fa-user-tie"></i> Master Lead
+      </button>
+      
+      <button (click)="onMainNavigationClick()">
+        <i class="fas fa-chart-line"></i> Total Conversion
+      </button>
+      
+      <button (click)="onMainNavigationClick()">
+        <i class="fas fa-file-alt"></i> Report
+      </button>
     </nav>
   </aside>
-  <main class="main-content">
-    <header>
+
+  <div class="top-header">
+    <div class="header-left">
+      <h1 class="header-title">CMR System</h1>
+    </div>
+    <div class="header-right">
       <span class="star">★</span>
       <a class="logout" (click)="logout()">Logout</a>
-    </header>
+    </div>
+  </div>
+
+  <main class="main-content">
     <router-outlet></router-outlet>
   </main>
 </div>
