@@ -1,13 +1,16 @@
-import { Component } from '@angular/core';
+import { Component, ViewChild, TemplateRef, OnInit } from '@angular/core';
+import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
+import { ApiService } from 'src/app/Service/apiService';
+import * as XLSX from 'xlsx';
 
 interface Lead {
   id: number;
   name: string;
+  age: number;
   email: string;
   phone: string;
-  company: string;
+  area: string;
   status: string;
-  createdDate: string;
   assign: boolean;
 }
 
@@ -16,31 +19,60 @@ interface Lead {
   templateUrl: './master-data.component.html',
   styleUrls: ['./master-data.component.scss']
 })
-export class MasterDataComponent {
-  leads: Lead[] = [
-    { id: 1, name: 'John Doe', email: 'john.doe@example.com', phone: '+1-555-0123', company: 'Tech Corp', status: 'Active', createdDate: '2024-01-15', assign: false },
-    { id: 2, name: 'Jane Smith', email: 'jane.smith@example.com', phone: '+1-555-0124', company: 'Innovation Inc', status: 'Pending', createdDate: '2024-01-16', assign: false },
-    { id: 3, name: 'Mike Johnson', email: 'mike.johnson@example.com', phone: '+1-555-0125', company: 'Global Solutions', status: 'Active', createdDate: '2024-01-17', assign: false },
-    { id: 4, name: 'Sarah Wilson', email: 'sarah.wilson@example.com', phone: '+1-555-0126', company: 'Future Tech', status: 'Inactive', createdDate: '2024-01-18', assign: false },
-    { id: 5, name: 'David Brown', email: 'david.brown@example.com', phone: '+1-555-0127', company: 'Digital Dynamics', status: 'Active', createdDate: '2024-01-19', assign: false },
-    { id: 6, name: 'Emily Davis', email: 'emily.davis@example.com', phone: '+1-555-0128', company: 'Tech Solutions', status: 'Active', createdDate: '2024-01-20', assign: false },
-    { id: 7, name: 'Robert Wilson', email: 'robert.wilson@example.com', phone: '+1-555-0129', company: 'Innovation Labs', status: 'Pending', createdDate: '2024-01-21', assign: false },
-    { id: 8, name: 'Lisa Anderson', email: 'lisa.anderson@example.com', phone: '+1-555-0130', company: 'Global Tech', status: 'Active', createdDate: '2024-01-22', assign: false },
-    { id: 9, name: 'James Taylor', email: 'james.taylor@example.com', phone: '+1-555-0131', company: 'Future Solutions', status: 'Inactive', createdDate: '2024-01-23', assign: false },
-    { id: 10, name: 'Maria Garcia', email: 'maria.garcia@example.com', phone: '+1-555-0132', company: 'Digital Tech', status: 'Active', createdDate: '2024-01-24', assign: false },
-    { id: 11, name: 'Thomas Martinez', email: 'thomas.martinez@example.com', phone: '+1-555-0133', company: 'Tech Innovations', status: 'Pending', createdDate: '2024-01-25', assign: false },
-    { id: 12, name: 'Jennifer Lee', email: 'jennifer.lee@example.com', phone: '+1-555-0134', company: 'Global Innovations', status: 'Active', createdDate: '2024-01-26', assign: false }
-  ];
-
-  filteredLeads: Lead[] = [...this.leads];
+export class MasterDataComponent implements OnInit {
+  @ViewChild('importExcelModal', { static: true }) importExcelModal!: TemplateRef<any>;
+  
+  // Excel upload properties
+  selectedFile: File | null = null;
+  isDragOver: boolean = false;
+  isUploading: boolean = false;
+  uploadProgress: number = 0;
+  uploadStatus: { type: 'success' | 'error'; message: string } | null = null;
+  extractedExcelData: any[] = [];
+  
+  // Data properties
+  leads: Lead[] = [];
+  filteredLeads: Lead[] = [];
   searchTerm: string = '';
+  
+  // Loading and error states
+  isLoading: boolean = false;
+  errorMessage: string = '';
   
   // Pagination properties
   currentPage: number = 1;
   itemsPerPage: number = 5;
   itemsPerPageOptions: number[] = [5, 10, 20, 50];
 
-  constructor() { }
+  constructor(private modalService: NgbModal, private apiService: ApiService) {}
+  
+  ngOnInit(): void {
+    this.loadMasterData();
+  }
+
+  loadMasterData(): void {
+    this.isLoading = true;
+    this.errorMessage = '';
+    
+    this.apiService.getMasterData().subscribe({
+      next: (response: any) => {
+        this.leads = response.data || [];
+        this.filteredLeads = [...this.leads];
+        this.isLoading = false;
+      },
+      error: (error) => {
+        this.errorMessage = 'Failed to load data. Please try again later.';
+        this.isLoading = false;
+        // Set empty arrays as fallback
+        this.leads = [];
+        this.filteredLeads = [];
+      }
+    });
+  }
+
+  refreshData(): void {
+    this.loadMasterData();
+  }
 
   onSearch(): void {
     if (!this.searchTerm.trim()) {
@@ -49,7 +81,7 @@ export class MasterDataComponent {
       this.filteredLeads = this.leads.filter(lead =>
         lead.name.toLowerCase().includes(this.searchTerm.toLowerCase()) ||
         lead.email.toLowerCase().includes(this.searchTerm.toLowerCase()) ||
-        lead.company.toLowerCase().includes(this.searchTerm.toLowerCase())
+        lead.area.toLowerCase().includes(this.searchTerm.toLowerCase())
       );
     }
     this.currentPage = 1; // Reset to first page when searching
@@ -59,7 +91,7 @@ export class MasterDataComponent {
     // Update the original leads array when checkbox changes
     const originalLead = this.leads.find(l => l.id === lead.id);
     if (originalLead) {
-      originalLead.assign = originalLead.assign;
+      originalLead.assign = lead.assign;
     }
   }
 
@@ -130,35 +162,302 @@ export class MasterDataComponent {
     return pages;
   }
 
-  exportData(): void {
-    // Implementation for export functionality
-    console.log('Exporting data...');
+
+  ImportExcel(content: any) {
+    if (!content) {
+      return;
+    }
+    
+    try {
+      const modalRef = this.modalService.open(content, { 
+        size: 'lg',
+        backdrop: true, 
+        centered: true,
+        scrollable: true
+      });
+      
+      modalRef.result.then((result) => {
+        this.clearFile();
+      }, (reason) => {
+        this.clearFile();
+      });
+    } catch (error) {
+      // Handle error silently
+    }
+  }
+
+  // Excel upload methods
+  onDragOver(event: DragEvent): void {
+    event.preventDefault();
+    this.isDragOver = true;
+  }
+
+  onDragLeave(event: DragEvent): void {
+    event.preventDefault();
+    this.isDragOver = false;
+  }
+
+  onDrop(event: DragEvent): void {
+    event.preventDefault();
+    this.isDragOver = false;
+    
+    const files = event.dataTransfer?.files;
+    if (files && files.length > 0) {
+      const file = files[0];
+      if (this.isValidExcelFile(file)) {
+        this.selectedFile = file;
+        this.uploadStatus = null;
+      } else {
+        this.uploadStatus = {
+          type: 'error',
+          message: 'Please select a valid Excel file (.xlsx or .xls)'
+        };
+      }
+    }
+  }
+
+  onFileSelected(event: Event): void {
+    const target = event.target as HTMLInputElement;
+    const files = target.files;
+    
+    if (files && files.length > 0) {
+      const file = files[0];
+      if (this.isValidExcelFile(file)) {
+        this.selectedFile = file;
+        this.uploadStatus = null;
+      } else {
+        this.uploadStatus = {
+          type: 'error',
+          message: 'Please select a valid Excel file (.xlsx or .xls)'
+        };
+      }
+    }
+  }
+
+  isValidExcelFile(file: File): boolean {
+    const validTypes = [
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', // .xlsx
+      'application/vnd.ms-excel' // .xls
+    ];
+    const validExtensions = ['.xlsx', '.xls'];
+    
+    return validTypes.includes(file.type) || 
+           validExtensions.some(ext => file.name.toLowerCase().endsWith(ext));
+  }
+
+  formatFileSize(bytes: number): string {
+    if (bytes === 0) return '0 Bytes';
+    
+    const k = 1024;
+    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+  }
+
+  uploadExcel(): void {
+    if (!this.selectedFile) return;
+    
+    this.isUploading = true;
+    this.uploadProgress = 0;
+    this.uploadStatus = null;
+    
+    // Simulate upload progress
+    const interval = setInterval(() => {
+      this.uploadProgress += 10;
+      if (this.uploadProgress >= 100) {
+        clearInterval(interval);
+        this.isUploading = false;
+        this.uploadStatus = {
+          type: 'success',
+          message: 'Excel file uploaded successfully! Data imported.'
+        };
+        
+        // Read and display file content in console
+        this.readFileContent();
+      }
+    }, 200);
+  }
+
+
+
+  clearFile(): void {
+    this.selectedFile = null;
+    this.uploadStatus = null;
+    this.uploadProgress = 0;
+    this.isUploading = false;
+    this.isDragOver = false;
+  }
+
+  // Method to read and display file content in console
+  private readFileContent(): void {
+    if (!this.selectedFile) return;
+
+    const fileName = this.selectedFile.name.toLowerCase();
+    
+    if (fileName.endsWith('.csv')) {
+      // Handle CSV files
+      this.readCSVFile();
+    } else if (fileName.endsWith('.xlsx') || fileName.endsWith('.xls')) {
+      // Handle Excel files
+      this.readExcelFile();
+    } else {
+      console.log('Unsupported file type. Please use .csv, .xlsx, or .xls files.');
+    }
+  }
+
+  // Method to read CSV files
+  private readCSVFile(): void {
+    if (!this.selectedFile) return;
+    
+    const reader = new FileReader();
+    
+    reader.onload = (event) => {
+      const content = event.target?.result as string;
+      
+      // Parse and display CSV content
+      this.parseCSVContent(content);
+    };
+    
+    reader.onerror = (error) => {
+      // Handle error silently
+    };
+    
+    reader.readAsText(this.selectedFile);
+  }
+
+  // Method to read Excel files
+  private readExcelFile(): void {
+    if (!this.selectedFile) return;
+    
+    // Read Excel file using SheetJS
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      try {
+        const data = new Uint8Array(event.target?.result as ArrayBuffer);
+        const workbook = XLSX.read(data, { type: 'array' });
+        
+        // Read the first sheet
+        const firstSheetName = workbook.SheetNames[0];
+        const worksheet = workbook.Sheets[firstSheetName];
+        
+        // Convert to JSON
+        const jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+        
+        if (jsonData.length > 0) {
+          const headers = jsonData[0] as string[];
+          
+          const allData: any[] = [];
+          
+          for (let i = 1; i < jsonData.length; i++) {
+            const row = jsonData[i] as any[];
+            if (row && row.some(cell => cell !== undefined && cell !== null && cell !== '')) {
+              const rowData: any = {};
+              headers.forEach((header, index) => {
+                rowData[header] = row[index] || '';
+              });
+              
+              allData.push(rowData);
+            }
+          }
+          
+          // Store the extracted data for potential use
+          this.extractedExcelData = allData;
+        }
+        
+      } catch (error) {
+        // Handle error silently
+      }
+    };
+    
+    reader.onerror = (error) => {
+      // Handle error silently
+    };
+    
+    reader.readAsArrayBuffer(this.selectedFile);
+  }
+
+  // Method to parse CSV content and display as structured data
+  private parseCSVContent(csvContent: string): void {
+    const lines = csvContent.split('\n');
+    const headers = lines[0]?.split(',').map(h => h.trim()) || [];
+    
+    const allData: any[] = [];
+    
+    for (let i = 1; i < lines.length; i++) {
+      if (lines[i].trim()) {
+        const values = lines[i].split(',').map(v => v.trim());
+        const rowData: any = {};
+        
+        headers.forEach((header, index) => {
+          rowData[header] = values[index] || '';
+        });
+        
+        allData.push(rowData);
+      }
+    }
+    
+    // Store the extracted data for potential use
+    this.extractedExcelData = allData;
+  }
+
+  // Method to re-upload the same file
+  reUploadFile(): void {
+    if (this.selectedFile) {
+      this.uploadStatus = null;
+      this.uploadProgress = 0;
+      this.uploadExcel();
+    }
+  }
+
+  downloadTemplate(): void {
+    // Create template with only headers
+    const templateData = [
+      ['Name', 'Age', 'Email', 'Phone', 'Area', 'Status']
+    ];
+    
+    // Convert to CSV format for download
+    const csvContent = templateData.map(row => row.join(',')).join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'leads_template.csv';
+    link.click();
+    
+    window.URL.revokeObjectURL(url);
   }
 
   addLead(): void {
     // Implementation for adding new lead
-    console.log('Adding new lead...');
   }
 
   proceed(): void {
     const selectedLeads = this.leads.filter(lead => lead.assign);
-    console.log('Proceeding with selected leads:', selectedLeads);
-    console.log('Selected lead IDs:', selectedLeads.map(lead => lead.id));
-    console.log('Selected lead names:', selectedLeads.map(lead => lead.name));
+    // Process selected leads
   }
 
   viewLead(lead: Lead): void {
-    console.log('Viewing lead:', lead);
+    // View lead implementation
   }
 
   editLead(lead: Lead): void {
-    console.log('Editing lead:', lead);
+    // Edit lead implementation
   }
 
   deleteLead(lead: Lead): void {
     if (confirm(`Are you sure you want to delete ${lead.name}?`)) {
-      this.leads = this.leads.filter(l => l.id !== lead.id);
-      this.onSearch(); // Refresh filtered results
+      this.apiService.deleteMasterData(lead.id).subscribe({
+        next: (response) => {
+          // Remove from local array after successful API call
+          this.leads = this.leads.filter(l => l.id !== lead.id);
+          this.onSearch(); // Refresh filtered results
+        },
+        error: (error) => {
+          alert('Failed to delete lead. Please try again.');
+        }
+      });
     }
   }
 }

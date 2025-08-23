@@ -19,14 +19,19 @@
       </div>
       
       <div class="action-buttons">
-        <button class="btn btn-export" (click)="exportData()">
+        <button class="btn btn-export" (click)="ImportExcel(importExcelModal)" type="button">
           <i class="btn-icon">📊</i>
-          Export
+         Import
         </button>
         <button class="btn btn-add" (click)="addLead()">
           <i class="btn-icon">➕</i>
           Add Lead
         </button>
+        <button class="btn btn-refresh" (click)="refreshData()" [disabled]="isLoading">
+          <i class="btn-icon">🔄</i>
+          Refresh
+        </button>
+
         <button 
           class="btn btn-proceed" 
           (click)="proceed()"
@@ -39,18 +44,35 @@
       </div>
     </div>
 
+
+
+    <!-- Loading and Error States -->
+    <div *ngIf="isLoading" class="loading-state">
+      <div class="spinner"></div>
+      <p>Loading data...</p>
+    </div>
+
+    <div *ngIf="!isLoading && errorMessage" class="error-state">
+      <div class="error-icon">⚠️</div>
+      <p class="error-message">{{ errorMessage }}</p>
+      <button class="btn btn-retry" (click)="refreshData()">
+        <i class="btn-icon">🔄</i>
+        Retry
+      </button>
+    </div>
+
     <!-- Table Section -->
-    <div class="table-container">
+    <div class="table-container" *ngIf="!isLoading && !errorMessage">
       <table class="leads-table">
         <thead>
           <tr>
             <th>ID</th>
             <th>Name</th>
+            <th>Age</th>
             <th>Email</th>
             <th>Phone</th>
-            <th>Company</th>
+            <th>Area</th>
             <th>Status</th>
-            <th>Created Date</th>
             <th>Actions</th>
             <th>Assign</th>
           </tr>
@@ -59,15 +81,15 @@
           <tr *ngFor="let lead of paginatedLeads">
             <td>{{ lead.id }}</td>
             <td>{{ lead.name }}</td>
+            <td>{{ lead.age }}</td>
             <td>{{ lead.email }}</td>
             <td>{{ lead.phone }}</td>
-            <td>{{ lead.company }}</td>
+            <td>{{ lead.area }}</td>
             <td>
               <span class="status-badge status-{{ lead.status.toLowerCase() }}">
                 {{ lead.status }}
               </span>
             </td>
-            <td>{{ lead.createdDate }}</td>
             <td class="actions-cell">
               <button class="action-btn view-btn" (click)="viewLead(lead)" title="View">
                 👁️
@@ -151,3 +173,95 @@
     </div>
   </div>
 </div>
+
+<ng-template #importExcelModal let-modal>
+  <div class="modal-header">
+    <h4 class="modal-title">Import Excel File</h4>
+    <button type="button" class="close" aria-label="Close" (click)="modal.dismiss('Cross click')">
+      <span aria-hidden="true">&times;</span>
+    </button>
+  </div>
+  
+  <div class="modal-body">
+    <div class="excel-upload-container">
+      <div class="upload-header">
+        <h5>Import Data from Excel</h5>
+        <p>Upload an Excel file (.xlsx, .xls) to import lead data</p>
+      </div>
+      
+      <div class="upload-area" 
+           (dragover)="onDragOver($event)" 
+           (dragleave)="onDragLeave($event)"
+           (drop)="onDrop($event)"
+           [class.drag-over]="isDragOver"
+           (click)="fileInput.click()">
+        
+        <div class="upload-icon">
+          📊
+        </div>
+        
+        <div class="upload-text">
+          <p><strong>Click to browse</strong> or drag and drop your Excel file here</p>
+          <p class="file-types">Supported formats: .xlsx, .xls</p>
+        </div>
+        
+        <input #fileInput 
+               type="file" 
+               accept=".xlsx,.xls"
+               (change)="onFileSelected($event)"
+               style="display: none;">
+      </div>
+      
+      <div class="upload-actions" *ngIf="selectedFile">
+        <div class="file-info">
+          <span class="file-name">{{ selectedFile.name }}</span>
+          <span class="file-size">({{ formatFileSize(selectedFile.size) }})</span>
+        </div>
+        
+                 <div class="action-buttons">
+           <button class="btn btn-primary" (click)="uploadExcel()" [disabled]="isUploading">
+             <span *ngIf="!isUploading">📤 Upload</span>
+             <span *ngIf="isUploading">⏳ Uploading...</span>
+           </button>
+           
+           <button class="btn btn-success" (click)="reUploadFile()" [disabled]="isUploading || !uploadStatus">
+             🔄 Re-upload
+           </button>
+           
+           <button class="btn btn-secondary" (click)="clearFile()">
+             ✕ Cancel
+           </button>
+         </div>
+      </div>
+      
+      <div class="upload-progress" *ngIf="isUploading">
+        <div class="progress-bar">
+          <div class="progress-fill" [style.width.%]="uploadProgress"></div>
+        </div>
+        <span class="progress-text">{{ uploadProgress }}%</span>
+      </div>
+      
+      <div class="upload-status" *ngIf="uploadStatus">
+        <div class="status-message" [class]="uploadStatus.type">
+          <span class="status-icon">
+            {{ uploadStatus.type === 'success' ? '✅' : '❌' }}
+          </span>
+          {{ uploadStatus.message }}
+        </div>
+      </div>
+      
+      <div class="template-download" *ngIf="!selectedFile">
+        <p>Don't have a template? Download our sample Excel template:</p>
+        <button class="btn btn-outline" (click)="downloadTemplate()">
+          📥 Download Template
+        </button>
+      </div>
+    </div>
+  </div>
+  
+     <div class="modal-footer">
+     <button type="button" class="btn btn-secondary" (click)="modal.dismiss('Close click')">
+       Close
+     </button>
+   </div>
+</ng-template>

@@ -2,6 +2,7 @@ import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormsModule } from '@angular/forms';
 import { HttpClientModule } from '@angular/common/http';
+import { NgbModule } from '@ng-bootstrap/ng-bootstrap';
 
 import { CMRpageRoutingModule } from './cmrpage-routing.module';
 import { DashboardComponent } from './dashboard/dashboard.component';
@@ -29,7 +30,8 @@ import { UserCreationComponent } from './setting/user-creation/user-creation.com
     ReactiveFormsModule,
     FormsModule,
     HttpClientModule,
-    CMRpageRoutingModule
+    CMRpageRoutingModule,
+    NgbModule
   ]
 })
 export class CMRpageModule { }
